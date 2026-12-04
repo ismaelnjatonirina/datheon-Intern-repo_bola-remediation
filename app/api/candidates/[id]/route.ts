@@ -1,18 +1,40 @@
 import { NextResponse } from "next/server";
-import { candidatesDB } from "@/lib/db";
+import { requireAuth } from "@/lib/auth-guard";
+import { findCandidateByIdAndOwner } from "@/lib/db";
 
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const { id } = await params;
+  try {
+    const auth = await requireAuth(request);
+    if (!auth.authorized) {
+      return auth.response;
+    }
 
-  // ❌ VULNERABLE : Searching directly by ID without verifying the owner
-  const candidate = candidatesDB.find((c) => c.id === id);
+    const { id } = await params;
 
-  if (!candidate) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!id || typeof id !== "string") {
+      return NextResponse.json(
+        { error: "Invalid resource identifier" },
+        { status: 400 },
+      );
+    }
+
+    const candidate = await findCandidateByIdAndOwner(id, auth.user.email);
+
+    if (!candidate) {
+      return NextResponse.json(
+        { error: "Candidate not found" },
+        { status: 404 },
+      );
+    }
+
+    return NextResponse.json(candidate, { status: 200 });
+  } catch {
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );
   }
-
-  return NextResponse.json(candidate);
 }
