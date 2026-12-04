@@ -22,3 +22,14 @@ export const candidatesDB: Candidate[] = [
     ownerEmail: "userB@entreprise.com",
   },
 ];
+
+export async function findCandidateByIdAndOwner(
+  candidateId: string,
+  ownerEmail: string,
+): Promise<Candidate | null> {
+  const candidate = candidatesDB.find(
+    (c) => c.id === candidateId && c.ownerEmail === ownerEmail,
+  );
+
+  return candidate ?? null;
+}
